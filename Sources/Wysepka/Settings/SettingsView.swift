@@ -1,0 +1,132 @@
+import AppKit
+import ServiceManagement
+import SwiftUI
+
+@MainActor
+final class SettingsWindow {
+    private let preferences: Preferences
+    private var window: NSWindow?
+
+    init(preferences: Preferences) { self.preferences = preferences }
+
+    func show() {
+        let window = window ?? make()
+        self.window = window
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    private func make() -> NSWindow {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 480, height: 640),
+            styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
+        window.title = tr("Wysepka Settings", "Ustawienia Wysepki")
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: SettingsView(preferences: preferences))
+        window.center()
+        return window
+    }
+}
+
+struct SettingsView: View {
+    @ObservedObject var preferences: Preferences
+
+    @State private var launchesAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var loginError: String?
+    @State private var hasPermission = MediaKeyTap.isPermitted
+    private let permissionCheck = Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        Form {
+            Section(tr("What to show", "Co pokazywać")) {
+                Toggle(tr("Music and other media", "Muzyka i inne multimedia"), isOn: $preferences.showNowPlaying)
+                Toggle(tr("Title when the track changes", "Tytuł przy zmianie utworu"), isOn: $preferences.showTrackChanges)
+                    .disabled(!preferences.showNowPlaying)
+                Toggle(tr("Volume", "Głośność"), isOn: $preferences.showVolume)
+                Toggle(tr("Charging and low battery", "Ładowanie i niski stan baterii"), isOn: $preferences.showBattery)
+                Toggle(tr("Headphones and speakers", "Słuchawki i głośniki"), isOn: $preferences.showAudioDevices)
+                Toggle(tr("Unlocking the Mac", "Odblokowanie Maca"), isOn: $preferences.showUnlock)
+            }
+
+            Section {
+                Toggle(isOn: $preferences.replaceSystemOverlay) {
+                    Text(tr("Replace the system overlay", "Zastąp systemowy wskaźnik"))
+                    Text(tr(
+                        "Volume and brightness keys show only the island.",
+                        "Klawisze głośności i jasności pokazują tylko wysepkę."))
+                }
+                .onChange(of: preferences.replaceSystemOverlay) { _, isOn in
+                    if isOn { MediaKeyTap.requestPermission() }
+                }
+                if preferences.replaceSystemOverlay, !hasPermission {
+                    HStack {
+                        Label(
+                            tr("Needs the Accessibility permission", "Potrzebna zgoda w Dostępności"),
+                            systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                        Spacer()
+                        Button(tr("Open System Settings", "Otwórz Ustawienia")) { openAccessibility() }
+                    }
+                }
+            } header: {
+                Text(tr("Volume and brightness", "Głośność i jasność"))
+            }
+
+            Section(tr("Behaviour", "Zachowanie")) {
+                Picker(tr("Open the island", "Otwieraj wysepkę"), selection: $preferences.openOn) {
+                    Text(tr("On click", "Kliknięciem")).tag(Preferences.OpenOn.click)
+                    Text(tr("On hover", "Po najechaniu")).tag(Preferences.OpenOn.hover)
+                }
+                Picker(tr("Display", "Ekran"), selection: $preferences.display) {
+                    Text(tr("With the notch", "Z notchem")).tag(Preferences.Display.notched)
+                    Text(tr("With the menu bar", "Z paskiem menu")).tag(Preferences.Display.primary)
+                }
+                Toggle(isOn: $preferences.swipeGestures) {
+                    Text(tr("Trackpad gestures", "Gesty gładzika"))
+                    Text(tr(
+                        "Two fingers on the island: sideways changes the track, down opens, up closes.",
+                        "Dwa palce na wysepce: w bok zmienia utwór, w dół otwiera, w górę zamyka."))
+                }
+                Toggle(tr("Haptic feedback", "Wibracje gładzika"), isOn: $preferences.haptics)
+                Toggle(tr("Sound when a timer ends", "Dźwięk na koniec minutnika"), isOn: $preferences.timerSound)
+                Toggle(tr("Show an empty pill on displays without a notch",
+                          "Pusta pigułka na ekranach bez notcha"), isOn: $preferences.showIdlePill)
+            }
+
+            Section(tr("App", "Aplikacja")) {
+                Toggle(tr("Open at login", "Otwieraj przy logowaniu"), isOn: $launchesAtLogin)
+                    .onChange(of: launchesAtLogin) { _, isOn in setLogin(isOn) }
+                if let loginError {
+                    Text(loginError).font(.callout).foregroundStyle(.red)
+                }
+                Toggle(isOn: $preferences.showMenuBarIcon) {
+                    Text(tr("Menu bar icon", "Ikona na pasku menu"))
+                    Text(tr(
+                        "Without it, open Wysepka again to get back here.",
+                        "Bez niej wrócisz tu, otwierając Wysepkę ponownie."))
+                }
+                Button(tr("Quit Wysepka", "Zakończ Wysepkę")) { NSApplication.shared.terminate(nil) }
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 480, height: 640)
+        .onReceive(permissionCheck) { _ in hasPermission = MediaKeyTap.isPermitted }
+    }
+
+    private func setLogin(_ isOn: Bool) {
+        let service = SMAppService.mainApp
+        guard isOn != (service.status == .enabled) else { return }
+        do {
+            if isOn { try service.register() } else { try service.unregister() }
+            loginError = nil
+        } catch {
+            loginError = error.localizedDescription
+            launchesAtLogin = service.status == .enabled
+        }
+    }
+
+    private func openAccessibility() {
+        let pane = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+        if let url = URL(string: pane) { NSWorkspace.shared.open(url) }
+    }
+}
