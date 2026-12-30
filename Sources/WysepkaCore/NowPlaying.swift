@@ -54,7 +54,7 @@ public struct NowPlayingStreamParser {
 
     public init() {}
 
-    public enum Update: Equatable {
+    public enum Update: Equatable, Sendable {
         case playing(NowPlaying)
         case nothing
     }

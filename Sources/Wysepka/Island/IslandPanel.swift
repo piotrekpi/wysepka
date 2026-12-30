@@ -14,6 +14,8 @@ final class IslandPanel: NSPanel {
         hasShadow = false
         isMovable = false
         hidesOnDeactivate = false
+        // Command-H is about the settings window, not about the island.
+        canHide = false
         becomesKeyOnlyIfNeeded = true
         isReleasedWhenClosed = false
         animationBehavior = .none

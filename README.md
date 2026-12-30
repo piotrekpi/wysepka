@@ -19,6 +19,9 @@ bez śledzenia i bez połączeń z internetem. Wymaga macOS 14 lub nowszego.
 - **Odblokowanie Maca**: krótka animacja.
 - **Ekrany bez notcha**: pływająca pigułka u góry ekranu.
 
+Ikona w Docku i pod Command-Tab jest widoczna, gdy otwarte jest okno ustawień. Po jego zamknięciu
+zostaje sama wysepka i ikona na pasku menu.
+
 | Gest na wysepce | Działanie |
 |---|---|
 | kliknięcie lub dwa palce w dół | otwórz |

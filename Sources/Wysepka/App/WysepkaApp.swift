@@ -16,6 +16,7 @@ enum WysepkaApp {
             return
         }
         app.delegate = delegate
+        app.mainMenu = MainMenu.make()
         app.run()
     }
 }
@@ -34,7 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in MainActor.assumeIsolated { self?.updateStatusItem() } }
 
-        // There is no Dock icon, so the first launch has to show that something happened.
+        // The island is easy to miss, so the first launch has to show that something happened.
         let launchedBefore = "launchedBefore"
         if !UserDefaults.standard.bool(forKey: launchedBefore) {
             UserDefaults.standard.set(true, forKey: launchedBefore)
@@ -71,5 +72,5 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = item
     }
 
-    @objc private func openSettings() { settings.show() }
+    @objc func openSettings() { settings.show() }
 }

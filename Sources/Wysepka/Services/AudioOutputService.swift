@@ -151,17 +151,20 @@ final class AudioOutputService {
         var value = initial
         var size = UInt32(MemoryLayout<T>.size)
         guard AudioObjectHasProperty(object, &address),
-              AudioObjectGetPropertyData(object, &address, 0, nil, &size, &value) == noErr
+              withUnsafeMutablePointer(to: &value, {
+                  AudioObjectGetPropertyData(object, &address, 0, nil, &size, $0)
+              }) == noErr
         else { return nil }
         return value
     }
 
     private func write<T>(_ value: T, _ property: AudioObjectPropertyAddress) {
         var address = property
-        var value = value
         guard AudioObjectHasProperty(device, &address) else { return }
-        AudioObjectSetPropertyData(
-            device, &address, 0, nil, UInt32(MemoryLayout<T>.size), &value)
+        _ = withUnsafePointer(to: value) {
+            AudioObjectSetPropertyData(
+                device, &address, 0, nil, UInt32(MemoryLayout<T>.size), $0)
+        }
     }
 
     private static func address(

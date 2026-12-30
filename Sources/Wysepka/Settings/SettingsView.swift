@@ -1,19 +1,42 @@
 import AppKit
+import Combine
 import ServiceManagement
 import SwiftUI
 
+/// While this window is open, Wysepka is an ordinary app in the Dock and in Command-Tab.
+/// Closing it leaves only the island and the menu bar icon.
 @MainActor
-final class SettingsWindow {
+final class SettingsWindow: NSObject, NSWindowDelegate {
     private let preferences: Preferences
     private var window: NSWindow?
 
-    init(preferences: Preferences) { self.preferences = preferences }
+    init(preferences: Preferences) {
+        self.preferences = preferences
+        super.init()
+    }
 
     func show() {
         let window = self.window ?? make()
         self.window = window
-        NSApplication.shared.activate(ignoringOtherApps: true)
-        window.makeKeyAndOrderFront(nil)
+        NSApplication.shared.setActivationPolicy(.regular)
+        // The new policy has to settle first, or the menu bar stays that of the previous app.
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                NSApplication.shared.activate(ignoringOtherApps: true)
+                if window.isMiniaturized { window.deminiaturize(nil) }
+                window.makeKeyAndOrderFront(nil)
+            }
+        }
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                // It may have been opened again in the meantime.
+                guard self?.window?.isVisible != true else { return }
+                NSApplication.shared.setActivationPolicy(.accessory)
+            }
+        }
     }
 
     private func make() -> NSWindow {
@@ -22,6 +45,7 @@ final class SettingsWindow {
             styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
         window.title = tr("Wysepka Settings", "Ustawienia Wysepki")
         window.isReleasedWhenClosed = false
+        window.delegate = self
         window.contentView = NSHostingView(rootView: SettingsView(preferences: preferences))
         window.center()
         return window
