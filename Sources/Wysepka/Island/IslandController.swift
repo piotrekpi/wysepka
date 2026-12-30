@@ -40,6 +40,12 @@ final class IslandController {
             MainActor.assumeIsolated { self?.pointerMoved() }
         }) { monitors.append(monitor) }
 
+        // The global monitor misses events that go to our own settings window.
+        if let monitor = NSEvent.addLocalMonitorForEvents(matching: moves, handler: { [weak self] event in
+            MainActor.assumeIsolated { self?.pointerMoved() }
+            return event
+        }) { monitors.append(monitor) }
+
         if let monitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown, handler: { [weak self] event in
             MainActor.assumeIsolated { self?.clicked(event) == true } ? nil : event
         }) { monitors.append(monitor) }
@@ -64,6 +70,8 @@ final class IslandController {
             safeAreaTop: target.safeAreaInsets.top,
             leftAreaWidth: target.auxiliaryTopLeftArea.map { Double($0.width) },
             rightAreaWidth: target.auxiliaryTopRightArea.map { Double($0.width) })
+        // Beside a real notch the screen is black in full screen. A pill would cover the content.
+        panel.showsInFullScreen = model.notch.hasNotch
         let canvas = IslandLayout.canvas
         panel.setFrame(
             NSRect(
@@ -94,6 +102,9 @@ final class IslandController {
     }
 
     private func pointerMoved() {
+        // While a button is held, a dragged slider keeps the island open and a window dragged
+        // past the top of the screen does not wake it.
+        guard NSEvent.pressedMouseButtons & 1 == 0 else { return }
         let point = NSEvent.mouseLocation
         let onIsland = islandFrame()?.contains(point) == true
         let onBubble = bubbleFrame()?.contains(point) == true

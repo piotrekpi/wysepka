@@ -8,7 +8,7 @@ final class IslandPanel: NSPanel {
             contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered, defer: false)
         level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.mainMenuWindow)) + 3)
-        collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+        collectionBehavior = Self.everywhere
         isOpaque = false
         backgroundColor = .clear
         hasShadow = false
@@ -25,6 +25,17 @@ final class IslandPanel: NSPanel {
         hosting.safeAreaRegions = []
         hosting.sizingOptions = []
         contentView = hosting
+    }
+
+    private static let everywhere: NSWindow.CollectionBehavior = [
+        .canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary,
+    ]
+
+    var showsInFullScreen = true {
+        didSet {
+            collectionBehavior = showsInFullScreen
+                ? Self.everywhere : [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
+        }
     }
 
     override var canBecomeKey: Bool { true }
