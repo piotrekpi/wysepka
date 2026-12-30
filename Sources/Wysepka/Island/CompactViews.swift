@@ -11,7 +11,9 @@ struct LiveView: View {
         } trailing: {
             switch activity {
             case .nowPlaying:
-                WaveView(isMoving: model.media?.isPlaying == true, color: model.mediaTint)
+                SoundView(
+                    equalizer: model.equalizer, isPlaying: model.media?.isPlaying == true,
+                    color: model.mediaTint)
                     .frame(width: 22, height: 15)
             case .timer:
                 if let timer = model.timer {
@@ -35,8 +37,10 @@ struct LiveView: View {
 }
 
 struct BannerView: View {
-    let notch: NotchMetrics
+    @ObservedObject var model: IslandModel
     let banner: Banner
+
+    private var notch: NotchMetrics { model.notch }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -65,7 +69,7 @@ struct BannerView: View {
         case .audioDevice(_, let kind):
             symbol(kind.symbol, Palette.lagoon)
         case .track:
-            symbol("music.note", Palette.lagoon)
+            symbol("music.note", model.mediaTint)
         case .unlocked:
             symbol("lock.open.fill", .white)
         case .timerFinished:
@@ -94,7 +98,8 @@ struct BannerView: View {
         case .audioDevice:
             symbol("checkmark.circle.fill", Palette.palm)
         case .track:
-            WaveView(isMoving: true, color: Palette.lagoon).frame(width: 20, height: 14)
+            SoundView(equalizer: model.equalizer, isPlaying: true, color: model.mediaTint)
+                .frame(width: 22, height: 15)
         case .unlocked:
             symbol("checkmark", Palette.palm)
         case .timerFinished:

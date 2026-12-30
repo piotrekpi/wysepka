@@ -81,11 +81,19 @@ private struct MediaPage: View {
                 .accessibilityLabel(tr("Open player", "Otwórz odtwarzacz"))
 
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(media.title)
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
-                    Text(media.artist.isEmpty ? media.album : media.artist)
-                        .font(.system(size: 13, weight: .medium, design: .rounded))
-                        .foregroundStyle(Palette.secondary)
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(media.title)
+                                .font(.system(size: 15, weight: .bold, design: .rounded))
+                            Text(media.artist.isEmpty ? media.album : media.artist)
+                                .font(.system(size: 13, weight: .medium, design: .rounded))
+                                .foregroundStyle(Palette.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        SoundView(
+                            equalizer: model.equalizer, isPlaying: media.isPlaying, color: model.mediaTint)
+                            .frame(width: 32, height: 24)
+                    }
                     Spacer(minLength: 2)
                     progress(media)
                     Spacer(minLength: 2)
@@ -122,7 +130,7 @@ private struct MediaPage: View {
                 }
             } else {
                 HStack(spacing: 8) {
-                    WaveView(isMoving: media.isPlaying, color: model.mediaTint).frame(height: 10)
+                    Capsule().fill(Palette.track).frame(height: 5)
                     time(media.position(at: context.date))
                 }
             }

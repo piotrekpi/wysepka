@@ -40,7 +40,7 @@ struct IslandRootView: View {
                 .id(activity)
                 .transition(.surface)
         case .banner(let banner):
-            BannerView(notch: model.notch, banner: banner)
+            BannerView(model: model, banner: banner)
                 .id(banner.kind)
                 .transition(.surface)
         case .expanded(let page):

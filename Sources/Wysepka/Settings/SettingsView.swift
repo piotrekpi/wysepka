@@ -8,10 +8,14 @@ import SwiftUI
 @MainActor
 final class SettingsWindow: NSObject, NSWindowDelegate {
     private let preferences: Preferences
+    private let equalizer: Equalizer
     private var window: NSWindow?
 
-    init(preferences: Preferences) {
+    var isVisible: Bool { window?.isVisible == true }
+
+    init(preferences: Preferences, equalizer: Equalizer) {
         self.preferences = preferences
+        self.equalizer = equalizer
         super.init()
     }
 
@@ -46,7 +50,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         window.title = tr("Wysepka Settings", "Ustawienia Wysepki")
         window.isReleasedWhenClosed = false
         window.delegate = self
-        window.contentView = NSHostingView(rootView: SettingsView(preferences: preferences))
+        window.contentView = NSHostingView(
+            rootView: SettingsView(preferences: preferences, equalizer: equalizer))
         window.center()
         return window
     }
@@ -54,16 +59,34 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
 struct SettingsView: View {
     @ObservedObject var preferences: Preferences
+    /// Not observed: it changes thirty times a second.
+    let equalizer: Equalizer
 
     @State private var launchesAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
     @State private var hasPermission = MediaKeyTap.isPermitted
+    @State private var equalizerHearsNothing = false
     private let permissionCheck = Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
         Form {
             Section(tr("What to show", "Co pokazywać")) {
                 Toggle(tr("Music and other media", "Muzyka i inne multimedia"), isOn: $preferences.showNowPlaying)
+                if Equalizer.isSupported {
+                    Toggle(isOn: $preferences.realEqualizer) {
+                        Text(tr("Equalizer follows the sound", "Equalizer reaguje na dźwięk"))
+                        Text(tr(
+                            "The sound is only analysed on the spot, never recorded. Off: a drawn wave.",
+                            "Dźwięk jest tylko analizowany na bieżąco, nigdy nagrywany. Wyłączony: rysowana fala."))
+                    }
+                    .disabled(!preferences.showNowPlaying)
+                    if preferences.showNowPlaying, preferences.realEqualizer, equalizerHearsNothing {
+                        problem(
+                            tr("Hears nothing. Allow Wysepka to record system audio.",
+                               "Nic nie słyszy. Zezwól Wysepce nagrywać dźwięk systemu."),
+                            pane: "Privacy_ScreenCapture")
+                    }
+                }
                 Toggle(tr("Title when the track changes", "Tytuł przy zmianie utworu"), isOn: $preferences.showTrackChanges)
                     .disabled(!preferences.showNowPlaying)
                 Toggle(tr("Volume", "Głośność"), isOn: $preferences.showVolume)
@@ -83,14 +106,10 @@ struct SettingsView: View {
                     if isOn { MediaKeyTap.requestPermission() }
                 }
                 if preferences.replaceSystemOverlay, !hasPermission {
-                    HStack {
-                        Label(
-                            tr("Needs the Accessibility permission", "Potrzebna zgoda w Dostępności"),
-                            systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
-                        Spacer()
-                        Button(tr("Open System Settings", "Otwórz Ustawienia")) { openAccessibility() }
-                    }
+                    problem(
+                        tr("Needs the Accessibility permission. Already on? Remove Wysepka there and add it again.",
+                           "Potrzebna zgoda w Dostępności. Jest włączona? Usuń tam Wysepkę i dodaj ponownie."),
+                        pane: "Privacy_Accessibility")
                 }
             } header: {
                 Text(tr("Volume and brightness", "Głośność i jasność"))
@@ -134,7 +153,10 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(width: 480, height: 640)
-        .onReceive(permissionCheck) { _ in hasPermission = MediaKeyTap.isPermitted }
+        .onReceive(permissionCheck) { _ in
+            hasPermission = MediaKeyTap.isPermitted
+            equalizerHearsNothing = equalizer.hearsNothing
+        }
     }
 
     private func setLogin(_ isOn: Bool) {
@@ -149,8 +171,14 @@ struct SettingsView: View {
         }
     }
 
-    private func openAccessibility() {
-        let pane = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
-        if let url = URL(string: pane) { NSWorkspace.shared.open(url) }
+    private func problem(_ text: String, pane: String) -> some View {
+        HStack {
+            Label(text, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            Spacer()
+            Button(tr("Open System Settings", "Otwórz Ustawienia")) {
+                let address = "x-apple.systempreferences:com.apple.preference.security?\(pane)"
+                if let url = URL(string: address) { NSWorkspace.shared.open(url) }
+            }
+        }
     }
 }

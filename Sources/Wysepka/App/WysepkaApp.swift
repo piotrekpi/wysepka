@@ -15,6 +15,11 @@ enum WysepkaApp {
             Snapshots.write(to: URL(fileURLWithPath: arguments[flag + 1]))
             return
         }
+        if let flag = arguments.firstIndex(of: "--listen"), flag + 1 < arguments.count {
+            app.setActivationPolicy(.accessory)
+            ListeningCheck.run(writingTo: URL(fileURLWithPath: arguments[flag + 1]))
+            return
+        }
         app.delegate = delegate
         app.mainMenu = MainMenu.make()
         app.run()
@@ -24,11 +29,15 @@ enum WysepkaApp {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let coordinator = Coordinator()
-    private lazy var settings = SettingsWindow(preferences: coordinator.preferences)
+    private lazy var settings = SettingsWindow(
+        preferences: coordinator.preferences, equalizer: coordinator.model.equalizer)
     private var statusItem: NSStatusItem?
     private var observer: AnyCancellable?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        coordinator.onPermissionGranted = { [weak self] in
+            Relaunch.now(showingSettings: self?.settings.isVisible == true)
+        }
         coordinator.start(openSettings: { [weak self] in self?.settings.show() })
         updateStatusItem()
         observer = coordinator.preferences.objectWillChange
@@ -39,6 +48,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let launchedBefore = "launchedBefore"
         if !UserDefaults.standard.bool(forKey: launchedBefore) {
             UserDefaults.standard.set(true, forKey: launchedBefore)
+            settings.show()
+        } else if CommandLine.arguments.contains(Relaunch.showSettings) {
             settings.show()
         }
     }

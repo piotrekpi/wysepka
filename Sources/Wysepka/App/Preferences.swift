@@ -6,6 +6,7 @@ final class Preferences: ObservableObject {
     enum Display: String, CaseIterable { case notched, primary }
 
     @AppStorage("showNowPlaying") var showNowPlaying = true
+    @AppStorage("realEqualizer") var realEqualizer = true
     @AppStorage("showTrackChanges") var showTrackChanges = true
     @AppStorage("showVolume") var showVolume = true
     @AppStorage("showBattery") var showBattery = true

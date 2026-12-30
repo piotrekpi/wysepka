@@ -17,6 +17,9 @@ final class Coordinator {
     private let battery = BatteryService()
     private let unlock = UnlockObserver()
 
+    /// Called when the Accessibility permission arrives while the app is running.
+    var onPermissionGranted: () -> Void = {}
+
     private var observers: Set<AnyCancellable> = []
     private var permissionTimer: Timer?
     private var hideMediaTask: Task<Void, Never>?
@@ -53,6 +56,7 @@ final class Coordinator {
 
     private func applyPreferences() {
         if preferences.showNowPlaying { nowPlaying.start() } else { nowPlaying.stop() }
+        model.equalizer.setEnabled(preferences.showNowPlaying && preferences.realEqualizer)
         model.hidesWhenIdle = !preferences.showIdlePill
         island.place()
         updateKeyTap()
@@ -68,12 +72,16 @@ final class Coordinator {
             return
         }
         guard !keys.start() else { return }
+        let wasMissingPermission = !MediaKeyTap.isPermitted
         // There is no notification for a granted permission, so look again until it is there.
         permissionTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, self.keys.start() else { return }
                 self.permissionTimer?.invalidate()
                 self.permissionTimer = nil
+                // Key presses may keep reaching the system overlay until the app starts afresh.
+                // A running timer is worth more than that.
+                if wasMissingPermission, self.model.timer == nil { self.onPermissionGranted() }
             }
         }
     }
@@ -115,6 +123,7 @@ final class Coordinator {
             guard let self else { return }
             model.output = output
             model.volume = audio.level
+            model.equalizer.outputChanged()
             guard preferences.showAudioDevices, !output.name.isEmpty else { return }
             model.present(.audioDevice(name: output.name, kind: output.kind))
         }
@@ -133,6 +142,7 @@ final class Coordinator {
     private func mediaChanged(_ media: NowPlaying?) {
         let previous = model.media
         model.media = media
+        model.equalizer.setPlaying(media?.isPlaying == true)
         if media?.artwork != previous?.artwork {
             model.artwork = media?.artwork.flatMap(NSImage.init(data:))
             model.mediaTint = model.artwork?.readableTint ?? Palette.lagoon

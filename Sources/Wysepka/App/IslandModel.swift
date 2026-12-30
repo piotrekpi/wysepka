@@ -33,6 +33,7 @@ final class IslandModel: ObservableObject {
     @Published var output: AudioOutput?
     @Published var volume = 0.0
 
+    let equalizer = Equalizer()
     var actions = Actions()
     private var advanceTask: Task<Void, Never>?
 

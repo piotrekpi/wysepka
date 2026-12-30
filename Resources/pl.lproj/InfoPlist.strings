@@ -1,0 +1,1 @@
+NSAudioCaptureUsageDescription = "Equalizer porusza się w rytm dźwięku z Maca. Dźwięk jest tylko analizowany na bieżąco, nigdy nie jest nagrywany ani wysyłany.";

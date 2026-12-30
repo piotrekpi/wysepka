@@ -45,6 +45,30 @@ jobs:
           screencapture -x build/snapshots/desktop.png || true
           pkill -x Wysepka
 
+      # Needs an audio device and an edited permission database, which a runner may not offer.
+      - name: Check that the equalizer hears sound
+        continue-on-error: true
+        run: |
+          system_profiler SPAudioDataType
+          python3 - <<'PY'
+          import array, math, wave
+          rate = 48000
+          tone = array.array("h", (int(12000 * math.sin(2 * math.pi * 300 * i / rate)) for i in range(rate * 12)))
+          with wave.open("build/tone.wav", "wb") as f:
+              f.setnchannels(1); f.setsampwidth(2); f.setframerate(rate); f.writeframes(tone.tobytes())
+          PY
+          DB="$HOME/Library/Application Support/com.apple.TCC/TCC.db"
+          sqlite3 "$DB" ".schema access" || true
+          sqlite3 "$DB" "INSERT OR REPLACE INTO access
+            (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags, last_modified)
+            VALUES ('kTCCServiceAudioCapture', 'io.github.piotrekpi.Wysepka', 0, 2, 3, 1, 'UNUSED', 0, strftime('%s','now'))"
+          afplay build/tone.wav &
+          sleep 1
+          open -W build/Wysepka.app --args --listen "$PWD/build/listen.txt"
+          screencapture -x build/snapshots/listening.png || true
+          cat build/listen.txt
+          grep -q "heard sound" build/listen.txt
+
       - name: Pack
         run: ditto -c -k --keepParent build/Wysepka.app build/Wysepka.zip
 

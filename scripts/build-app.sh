@@ -59,6 +59,7 @@ echo "==> Bundle"
 cp "$ADAPTER/bin/mediaremote-adapter.pl" "$APP/Contents/Resources/"
 cp "$ADAPTER/LICENSE" "$APP/Contents/Resources/mediaremote-adapter-LICENSE.txt"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+cp -R Resources/en.lproj Resources/pl.lproj "$APP/Contents/Resources/"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 if [[ -n "${VERSION:-}" ]]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"

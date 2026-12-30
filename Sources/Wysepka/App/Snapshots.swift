@@ -19,6 +19,7 @@ enum Snapshots {
                 duration: 214, elapsed: 83, timestamp: now)
             model.artwork = sampleCover()
             model.mediaTint = model.artwork?.readableTint ?? Palette.lagoon
+            model.equalizer.showSample([0.62, 0.95, 0.5, 0.74, 0.34])
             model.update { $0.start(.nowPlaying) }
         }
         func timer(_ model: IslandModel) {
@@ -37,7 +38,7 @@ enum Snapshots {
             ("charging", banner(.battery(.pluggedIn, percent: 64))),
             ("low-battery", banner(.battery(.low, percent: 20))),
             ("headphones", banner(.audioDevice(name: "Studio Buds", kind: .headphones))),
-            ("track", banner(.track(title: "Lantern Tide", artist: "Paper Harbour"))),
+            ("track", { media($0); $0.present(.track(title: "Lantern Tide", artist: "Paper Harbour")) }),
             ("unlocked", banner(.unlocked)),
             ("timer-finished", banner(.timerFinished)),
             ("open-music", { media($0); $0.update { $0.expand() } }),
@@ -72,7 +73,7 @@ enum Snapshots {
 
     /// Forms are built from AppKit controls, which ImageRenderer cannot draw.
     private static func saveSettings(to url: URL) {
-        let view = NSHostingView(rootView: SettingsView(preferences: Preferences()))
+        let view = NSHostingView(rootView: SettingsView(preferences: Preferences(), equalizer: Equalizer()))
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 480, height: 640), styleMask: [.titled],
             backing: .buffered, defer: false)

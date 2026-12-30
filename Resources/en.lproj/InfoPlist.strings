@@ -1,0 +1,1 @@
+NSAudioCaptureUsageDescription = "The equalizer moves to the sound your Mac is playing. The sound is only analysed on the spot, never recorded or sent anywhere.";

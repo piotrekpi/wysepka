@@ -9,8 +9,8 @@ bez śledzenia i bez połączeń z internetem. Wymaga macOS 14 lub nowszego.
 
 ## Co potrafi
 
-- **Muzyka z dowolnej aplikacji**: okładka i fala przy notchu, a po otwarciu sterowanie,
-  przewijanie i przejście do odtwarzacza.
+- **Muzyka z dowolnej aplikacji**: okładka i equalizer przy notchu, a po otwarciu sterowanie,
+  przewijanie i przejście do odtwarzacza. Słupki reagują na prawdziwy dźwięk (macOS 14.4+).
 - **Minutnik**: odliczanie przy notchu, pauza, +1 minuta, dźwięk na koniec.
 - **Dwie rzeczy naraz**: gdy gra muzyka i idzie minutnik, druga aktywność ma własny bąbelek.
 - **Głośność i jasność**: opcjonalnie zamiast systemowego wskaźnika.
@@ -48,11 +48,15 @@ Otwórz mimo to**.
 
 ## Uprawnienia
 
-Domyślnie żadne. Tylko opcja „Zastąp systemowy wskaźnik” wymaga zgody w **Dostępności**, bo musi
-przechwycić klawisze głośności i jasności. Zwykłe klawisze nigdy nie trafiają do aplikacji.
+- **Nagrywanie dźwięku systemu**, dla equalizera. macOS zapyta o zgodę, gdy pierwszy raz zagra
+  muzyka. Dźwięk jest tylko analizowany na bieżąco, nigdy nie jest zapisywany ani wysyłany.
+  Bez zgody słupki stoją w miejscu. W ustawieniach można wrócić do rysowanej fali.
+- **Dostępność**, tylko dla opcji „Zastąp systemowy wskaźnik”, która musi przechwycić klawisze
+  głośności i jasności. Zwykłe klawisze nigdy nie trafiają do aplikacji. Po nadaniu zgody Wysepka
+  sama uruchomi się ponownie.
 
-Po samodzielnym przebudowaniu aplikacji macOS może uznać ją za nową. Usuń wtedy Wysepkę z listy
-w Dostępności i dodaj ją ponownie.
+Każdą nową wersję macOS może uznać za inną aplikację. Usuń wtedy Wysepkę z listy uprawnień
+i dodaj ją ponownie.
 
 ## Czego nie ma
 

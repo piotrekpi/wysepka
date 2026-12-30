@@ -63,6 +63,34 @@ private struct Wave: Shape {
     }
 }
 
+/// The sound that is playing right now, low tones on the left.
+struct SoundView: View {
+    @ObservedObject var equalizer: Equalizer
+    let isPlaying: Bool
+    let color: Color
+
+    var body: some View {
+        if equalizer.isEnabled {
+            GeometryReader { geometry in
+                let width = Double(geometry.size.width) / (Double(equalizer.bars.count) * 1.6 - 0.6)
+                HStack(spacing: width * 0.6) {
+                    ForEach(equalizer.bars.indices, id: \.self) { index in
+                        Capsule()
+                            .fill(color)
+                            .frame(
+                                width: width,
+                                height: max(width, Double(geometry.size.height) * equalizer.bars[index]))
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .animation(.linear(duration: 0.05), value: equalizer.bars)
+        } else {
+            WaveView(isMoving: isPlaying, color: color)
+        }
+    }
+}
+
 struct ArtworkView: View {
     let image: NSImage?
     let size: Double
