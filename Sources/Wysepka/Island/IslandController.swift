@@ -72,12 +72,10 @@ final class IslandController {
             rightAreaWidth: target.auxiliaryTopRightArea.map { Double($0.width) })
         // Beside a real notch the screen is black in full screen. A pill would cover the content.
         panel.showsInFullScreen = model.notch.hasNotch
-        let canvas = IslandLayout.canvas
-        panel.setFrame(
-            NSRect(
-                x: target.frame.midX - canvas.width / 2, y: target.frame.maxY - canvas.height,
-                width: canvas.width, height: canvas.height),
-            display: true)
+        let canvas = CGSize(width: IslandLayout.canvas.width, height: IslandLayout.canvas.height)
+        let origin = CGPoint(
+            x: target.frame.midX - canvas.width / 2, y: target.frame.maxY - canvas.height)
+        panel.setFrame(NSRect(origin: origin, size: canvas), display: true)
     }
 
     // MARK: Pointer
@@ -85,20 +83,21 @@ final class IslandController {
     private func islandFrame() -> NSRect? {
         guard let screen else { return nil }
         let size = model.size
-        let top = screen.frame.maxY - model.notch.topInset
+        let inset = CGFloat(model.notch.topInset)
+        let top = screen.frame.maxY - inset
         // Reaches past the screen edge, where the pointer stops when pushed all the way up.
         return NSRect(
             x: screen.frame.midX - size.width / 2, y: top - size.height,
-            width: size.width, height: size.height + model.notch.topInset + 2)
+            width: size.width, height: size.height + inset + 2)
     }
 
     private func bubbleFrame() -> NSRect? {
         guard model.state.bubble != nil, let island = islandFrame() else { return nil }
-        let diameter = IslandLayout.bubbleDiameter(notch: model.notch)
+        let diameter = CGFloat(IslandLayout.bubbleDiameter(notch: model.notch))
+        let inset = CGFloat(model.notch.topInset)
         return NSRect(
-            x: island.maxX + IslandLayout.bubbleGap,
-            y: island.maxY - 2 - model.notch.topInset - diameter,
-            width: diameter, height: diameter + model.notch.topInset + 2)
+            x: island.maxX + CGFloat(IslandLayout.bubbleGap), y: island.maxY - 4 - inset - diameter,
+            width: diameter, height: diameter + inset + 4)
     }
 
     private func pointerMoved() {

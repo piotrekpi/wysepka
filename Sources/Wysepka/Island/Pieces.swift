@@ -53,9 +53,10 @@ private struct Wave: Shape {
                 // Two swells of different length keep it from looking mechanical.
                 let swell = 0.6 * sin(x * 9 + phase * 5.2) + 0.4 * sin(x * 15 - phase * 3.7)
                 let envelope = sin(.pi * x)
+                let offset = CGFloat(swell * envelope * height)
                 let point = CGPoint(
-                    x: rect.minX + rect.width * x,
-                    y: rect.midY + rect.height / 2 * swell * envelope * height)
+                    x: rect.minX + rect.width * CGFloat(x),
+                    y: rect.midY + rect.height / 2 * offset)
                 index == 0 ? path.move(to: point) : path.addLine(to: point)
             }
         }

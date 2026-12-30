@@ -52,11 +52,12 @@ struct IslandRootView: View {
     @ViewBuilder private var bubble: some View {
         if let activity = model.state.bubble {
             let diameter = IslandLayout.bubbleDiameter(notch: model.notch)
+            let offset = Double(model.size.width) / 2 + IslandLayout.bubbleGap + diameter / 2
             ActivityGlyph(model: model, activity: activity, size: diameter - 10)
                 .frame(width: diameter, height: diameter)
                 .background(.black, in: Circle())
                 .padding(.top, model.notch.topInset + 2)
-                .offset(x: model.size.width / 2 + IslandLayout.bubbleGap + diameter / 2)
+                .offset(x: offset)
                 .transition(.scale(scale: 0.2).combined(with: .opacity))
         }
     }

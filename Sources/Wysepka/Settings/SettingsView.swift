@@ -10,7 +10,7 @@ final class SettingsWindow {
     init(preferences: Preferences) { self.preferences = preferences }
 
     func show() {
-        let window = window ?? make()
+        let window = self.window ?? make()
         self.window = window
         NSApplication.shared.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
